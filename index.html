@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Babua LMS | Free Tech Education, Real Value</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Chart.js for analytics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        babua: {
+                            dark: '#0f172a',
+                            card: '#1e293b',
+                            primary: '#f97316',
+                            accent: '#38bdf8',
+                            text: '#f1f5f9'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 0;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: #f97316;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px -10px rgba(249, 115, 22, 0.3);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #f97316, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f97316; 
+        }
+
+        .pattern-bg {
+            background-image: radial-gradient(#334155 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            max-width: 700px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            margin: auto;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #334155;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, #f97316, #38bdf8);
+            transition: width 0.3s ease;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .nav-tab {
+            cursor: pointer;
+            padding: 0.75rem 1.5rem;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tab.active {
+            border-bottom-color: #f97316;
+            color: #f97316;
+        }
+
+        .problem-card {
+            transition: all 0.3s ease;
+        }
+
+        .problem-card:hover {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: #f97316;
+        }
+
+        .difficulty-easy {
+            color: #22c55e;
+        }
+
+        .difficulty-medium {
+            color: #eab308;
+        }
+
+        .difficulty-hard {
+            color: #ef4444;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #1e293b;
+            border: 1px solid #f97316;
+            border-radius: 0.5rem;
+            padding: 1rem 1.5rem;
+            z-index: 9999;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: #0f172a;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 5rem;
+            overflow-y: auto;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 50;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        @media (min-width: 768px) {
+            .sidebar {
+                transform: translateX(0);
+            }
+        }
+
+        .achievement-badge {
+            display: inline-block;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .achievement-badge:hover {
+            transform: scale(1.1);
+        }
+
+        .streak-flame {
+            animation: flicker 1s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass-card border-b-0 rounded-none h-20 flex items-center">
+        <div class="container mx-auto px-6 flex justify-between items-center w-full">
+            <a href="#" onclick="scrollToSection('home')" class="text-2xl font-bold font-mono tracking-tighter flex items-center gap-2 relative z-10">
+                <div class="w-8 h-8 bg-babua-primary rounded-lg flex items-center justify-center text-babua-dark font-bold">B</div>
+                Babua<span class="text-babua-primary">LMS</span>
+            </a>
+            
+            <div class="hidden md:flex items-center space-x-8 font-medium">
+                <a href="#courses" onclick="scrollToSection('courses')" class="hover:text-babua-primary transition cursor-pointer">Courses</a>
+                <a href="#methodology" onclick="scrollToSection('methodology')" class="hover:text-babua-primary transition cursor-pointer">How It Works</a>
+                <a href="#community" onclick="scrollToSection('community')" class="hover:text-babua-primary transition cursor-pointer">Community</a>
+                <a href="#revenue" onclick="scrollToSection('revenue')" class="hover:text-babua-primary transition cursor-pointer">Support Us</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button onclick="openModal('loginModal')" class="hidden md:block hover:text-babua-primary transition cursor-pointer font-medium">Log In</button>
+                <button onclick="openModal('signupModal')" class="bg-babua-primary text-white px-6 py-2 rounded-full font-bold hover:bg-orange-400 transition shadow-[0_0_15px_rgba(249,115,22,0.5)] cursor-pointer">
+                    Start Learning
+                </button>
+                <button onclick="toggleMobileSidebar()" class="md:hidden text-2xl cursor-pointer">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Sidebar -->
+    <div id="mobileSidebar" class="sidebar md:hidden">
+        <div class="p-6 space-y-4">
+            <a href="#courses" onclick="scrollToSection('courses'); toggleMobileSidebar()" class="block hover:text-babua-primary transition">Courses</a>
+            <a href="#methodology" onclick="scrollToSection('methodology'); toggleMobileSidebar()" class="block hover:text-babua-primary transition">How It Works</a>
+            <a href="#community" onclick="scrollToSection('community'); toggleMobileSidebar()" class="block hover:text-babua-primary transition">Community</a>
+            <a href="#revenue" onclick="scrollToSection('revenue'); toggleMobileSidebar()" class="block hover:text-babua-primary transition">Support Us</a>
+            <button onclick="openModal('loginModal')" class="block w-full text-left hover:text-babua-primary">Log In</button>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <header id="home" class="relative w-full min-h-screen flex items-center pt-20">
+        <div class="container mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative z-10">
+            <div class="space-y-6">
+                <div class="inline-block px-4 py-1 rounded-full bg-slate-800 border border-slate-700 text-sm text-babua-accent font-mono mb-2">
+                    <i class="fas fa-check-circle mr-2"></i> 100% Free Content
+                </div>
+                <h1 class="text-5xl md:text-7xl font-bold leading-tight">
+                    Don't just watch. <br>
+                    <span class="gradient-text">Understand.</span>
+                </h1>
+                <p class="text-lg text-slate-400 max-w-lg">
+                    A structured, pattern-based learning platform for DSA, System Design, and Core CS subjects. No upsells. No course walls. Just knowledge.
+                </p>
+                <div class="flex flex-wrap gap-4 pt-4">
+                    <a onclick="scrollToSection('courses')" class="px-8 py-4 bg-babua-primary text-white rounded-xl font-bold hover:bg-orange-400 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fas fa-rocket"></i> Explore Courses
+                    </a>
+                    <a onclick="openModal('philosophyModal')" class="px-8 py-4 glass-card rounded-xl font-bold hover:bg-slate-800 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fas fa-heart"></i> Our Philosophy
+                    </a>
+                </div>
+                <div class="pt-8 flex flex-wrap items-center gap-6 text-sm text-slate-500 font-mono">
+                    <span><i class="fas fa-users text-babua-primary"></i> 50k+ Students</span>
+                    <span><i class="fas fa-code text-babua-primary"></i> 1000+ Problems</span>
+                    <span><i class="fas fa-coffee text-babua-primary"></i> 0 Cost</span>
+                </div>
+            </div>
+            
+            <div class="hidden md:block relative">
+                <div class="absolute inset-0 bg-gradient-to-r from-babua-primary to-babua-accent rounded-2xl blur-2xl opacity-20 animate-pulse-slow"></div>
+                <div class="glass-card p-6 rounded-2xl border border-slate-700 font-mono text-sm relative overflow-hidden">
+                    <div class="flex gap-2 mb-4">
+                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                    </div>
+                    <div class="space-y-2 text-green-400">
+                        <p><span class="text-purple-400">class</span> <span class="text-yellow-200">BabuaLMS</span> {</p>
+                        <p class="pl-4"><span class="text-purple-400">constructor</span>() {</p>
+                        <p class="pl-8">this.content = <span class="text-orange-300">"FREE"</span>;</p>
+                        <p class="pl-8">this.quality = <span class="text-orange-300">"TOP_TIER"</span>;</p>
+                        <p class="pl-8">this.revenueModel = <span class="text-blue-300">"Ethical Support"</span>;</p>
+                        <p class="pl-4">}</p>
+                        <p class="pl-4"><span class="text-purple-400">learn</span>() {</p>
+                        <p class="pl-8"><span class="text-purple-400">return</span> getKnowledge();</p>
+                        <p class="pl-4">}</p>
+                        <p>}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Stats Section -->
+    <section class="py-10 border-y border-slate-800 bg-slate-900/50 pattern-bg">
+        <div class="container mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div>
+                <h3 class="text-3xl font-bold text-white">DSA</h3>
+                <p class="text-slate-400">Pattern Based</p>
+            </div>
+            <div>
+                <h3 class="text-3xl font-bold text-white">LLD</h3>
+                <p class="text-slate-400">Hands-on Projects</p>
+            </div>
+            <div>
+                <h3 class="text-3xl font-bold text-white">System Design</h3>
+                <p class="text-slate-400">Scalable Arch</p>
+            </div>
+            <div>
+                <h3 class="text-3xl font-bold text-white">Core CS</h3>
+                <p class="text-slate-400">OS, DB, CN</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Courses Section -->
+    <section id="courses" class="py-20 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Structured <span class="text-babua-primary">Learning Paths</span></h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Master patterns through progression: Learn Fundamentals → Solve Problems → Build Projects → Ace Interviews</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 mb-12">
+                <!-- DSA Card -->
+                <div class="glass-card p-8 rounded-2xl group relative overflow-hidden cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('dsa')">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition text-6xl font-bold text-white rotate-12">01</div>
+                    <div class="w-14 h-14 bg-blue-900/50 rounded-xl flex items-center justify-center mb-6 text-blue-400 text-2xl">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">DSA Mastery</h3>
+                    <p class="text-slate-400 mb-6 text-sm">Master Patterns, not problems. Arrays, Graphs, DP. Pattern-based interview prep.</p>
+                    <div class="space-y-2 text-sm text-slate-300 mb-6">
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> 500+ Problems</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Video Solutions</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Mock Tests</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Progress Tracking</div>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <span class="px-3 py-1 bg-blue-900/30 rounded-full text-xs text-blue-300">Beginner</span>
+                        <span class="px-3 py-1 bg-blue-900/30 rounded-full text-xs text-blue-300">Advanced</span>
+                    </div>
+                    <a class="w-full block text-center py-3 rounded-lg border border-slate-600 hover:bg-slate-800 transition font-bold">View Curriculum →</a>
+                </div>
+
+                <!-- System Design Card -->
+                <div class="glass-card p-8 rounded-2xl group relative overflow-hidden border-b-4 border-babua-primary cursor-pointer" onclick="openCourseDetail('systemdesign')">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition text-6xl font-bold text-white rotate-12">02</div>
+                    <div class="w-14 h-14 bg-orange-900/50 rounded-xl flex items-center justify-center mb-6 text-orange-400 text-2xl">
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">System Design</h3>
+                    <p class="text-slate-400 mb-6 text-sm">Tiny URL to Uber. Scalability, reliability, trade-offs. Real-world architecture.</p>
+                    <div class="space-y-2 text-sm text-slate-300 mb-6">
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Scalability Patterns</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Case Studies</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Design Exercises</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Peer Reviews</div>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <span class="px-3 py-1 bg-orange-900/30 rounded-full text-xs text-orange-300">Intermediate</span>
+                        <span class="px-3 py-1 bg-orange-900/30 rounded-full text-xs text-orange-300">Advanced</span>
+                    </div>
+                    <a class="w-full block text-center py-3 rounded-lg bg-babua-primary text-white font-bold hover:bg-orange-400 transition">Start Designing →</a>
+                </div>
+
+                <!-- LLD Card -->
+                <div class="glass-card p-8 rounded-2xl group relative overflow-hidden cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('lld')">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition text-6xl font-bold text-white rotate-12">03</div>
+                    <div class="w-14 h-14 bg-purple-900/50 rounded-xl flex items-center justify-center mb-6 text-purple-400 text-2xl">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">LLD & OOPS</h3>
+                    <p class="text-slate-400 mb-6 text-sm">Design patterns, SOLID, clean code. Build real projects, get code reviews.</p>
+                    <div class="space-y-2 text-sm text-slate-300 mb-6">
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> UML Diagrams</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Design Patterns</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Projects</div>
+                        <div class="flex items-center gap-2"><i class="fas fa-check text-green-400"></i> Code Reviews</div>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <span class="px-3 py-1 bg-purple-900/30 rounded-full text-xs text-purple-300">Intermediate</span>
+                    </div>
+                    <a class="w-full block text-center py-3 rounded-lg border border-slate-600 hover:bg-slate-800 transition font-bold">View Projects →</a>
+                </div>
+            </div>
+
+            <!-- Core CS Courses -->
+            <div class="mt-16">
+                <h3 class="text-2xl font-bold mb-8 text-center">Core Computer Science</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="glass-card p-6 rounded-xl cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('os')">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-12 h-12 bg-green-900/50 rounded-lg flex items-center justify-center text-green-400">
+                                        <i class="fas fa-memory"></i>
+                                    </div>
+                                    <h4 class="text-lg font-bold">Operating Systems</h4>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-green-900/30 text-green-300 px-2 py-1 rounded">Free</span>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-4">Processes, Memory, Scheduling, Deadlocks. Deep dive into OS concepts.</p>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">25 Modules</span>
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">50+ Problems</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-xl cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('db')">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-12 h-12 bg-cyan-900/50 rounded-lg flex items-center justify-center text-cyan-400">
+                                        <i class="fas fa-database"></i>
+                                    </div>
+                                    <h4 class="text-lg font-bold">DBMS</h4>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-cyan-900/30 text-cyan-300 px-2 py-1 rounded">Free</span>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-4">SQL, Indexing, Transactions, NoSQL. Database design and optimization.</p>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">30 Modules</span>
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">60+ Problems</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-xl cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('cn')">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-12 h-12 bg-red-900/50 rounded-lg flex items-center justify-center text-red-400">
+                                        <i class="fas fa-network-wired"></i>
+                                    </div>
+                                    <h4 class="text-lg font-bold">Computer Networks</h4>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-red-900/30 text-red-300 px-2 py-1 rounded">Free</span>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-4">TCP/IP, DNS, HTTP, Routing. Network protocols and security.</p>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">28 Modules</span>
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">45+ Problems</span>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-xl cursor-pointer hover:border-babua-primary transition" onclick="openCourseDetail('aiml')">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div class="w-12 h-12 bg-purple-900/50 rounded-lg flex items-center justify-center text-purple-400">
+                                        <i class="fas fa-brain"></i>
+                                    </div>
+                                    <h4 class="text-lg font-bold">AI/ML Fundamentals</h4>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-purple-900/30 text-purple-300 px-2 py-1 rounded">Free</span>
+                        </div>
+                        <p class="text-slate-400 text-sm mb-4">ML Basics, Neural Networks, Supervised Learning. Practical projects.</p>
+                        <div class="flex gap-2">
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">22 Modules</span>
+                            <span class="px-2 py-1 bg-slate-800 rounded text-xs text-slate-300">10+ Projects</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Learning Methodology Section -->
+    <section id="methodology" class="py-20 bg-slate-900/50">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">How <span class="text-babua-primary">We Teach</span></h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Progressive learning: Understand Patterns → Solve Problems → Build Projects → Get Results</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 mb-16">
+                <div class="glass-card p-8 rounded-xl text-center">
+                    <div class="w-16 h-16 bg-babua-primary/20 rounded-lg flex items-center justify-center mx-auto mb-6 text-3xl text-babua-primary">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Learn Patterns</h3>
+                    <p class="text-slate-400">Understand repeating patterns in algorithms. Grasp the WHY, not just the WHAT.</p>
+                </div>
+
+                <div class="glass-card p-8 rounded-xl text-center border-b-4 border-babua-primary">
+                    <div class="w-16 h-16 bg-babua-primary/20 rounded-lg flex items-center justify-center mx-auto mb-6 text-3xl text-babua-accent">
+                        <i class="fas fa-code"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Practice Problems</h3>
+                    <p class="text-slate-400">1000+ curated problems. Video solutions. Real interview questions from top companies.</p>
+                </div>
+
+                <div class="glass-card p-8 rounded-xl text-center">
+                    <div class="w-16 h-16 bg-babua-primary/20 rounded-lg flex items-center justify-center mx-auto mb-6 text-3xl text-green-400">
+                        <i class="fas fa-project-diagram"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Build Projects</h3>
+                    <p class="text-slate-400">Apply learning to real-world projects. Production code. Portfolio-ready solutions.</p>
+                </div>
+            </div>
+
+            <!-- Progress Tracking Feature -->
+            <div class="glass-card p-8 rounded-2xl">
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-babua-primary"></i>
+                            <span>Progress Tracking</span>
+                        </h3>
+                        <ul class="space-y-3 text-slate-300">
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Detailed analytics dashboard tracking all metrics</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Problems solved, accuracy rate, time trends</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Weak area identification with revision recommendations</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Achievement badges and motivation streaks</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Spaced repetition for optimal learning</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                            <i class="fas fa-users text-babua-accent"></i>
+                            <span>Accountability System</span>
+                        </h3>
+                        <ul class="space-y-3 text-slate-300">
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Join cohorts with 10-15 peers for group accountability</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Weekly challenges and group problem-solving</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Peer code reviews and constructive feedback</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Optional public leaderboards for friendly competition</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <i class="fas fa-check text-green-400 mt-1"></i>
+                                <span>Community support and peer mentoring</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Community Section -->
+    <section id="community" class="py-20 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4"><span class="text-babua-primary">Community</span> Driven Learning</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Learn alongside 50k+ developers. Discuss, collaborate, and grow together in a supportive ecosystem.</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 mb-12">
+                <div class="glass-card p-8 rounded-xl">
+                    <i class="fas fa-comments text-3xl text-babua-primary mb-4"></i>
+                    <h3 class="text-xl font-bold mb-3">Discussion Forums</h3>
+                    <p class="text-slate-400 mb-6">Ask questions, share insights, get verified answers. Searchable solution database with 10k+ threads.</p>
+                    <button onclick="openModal('communityModal')" class="text-babua-primary hover:text-babua-accent transition font-bold cursor-pointer">Browse Forums →</button>
+                </div>
+
+                <div class="glass-card p-8 rounded-xl border-b-4 border-babua-primary">
+                    <i class="fab fa-discord text-3xl text-purple-400 mb-4"></i>
+                    <h3 class="text-xl font-bold mb-3">Discord Community</h3>
+                    <p class="text-slate-400 mb-6">Real-time chat with 10k+ members. Channels for every course, networking, and instant help.</p>
+                    <button onclick="openModal('communityModal')" class="text-babua-primary hover:text-babua-accent transition font-bold cursor-pointer">Join Discord →</button>
+                </div>
+
+                <div class="glass-card p-8 rounded-xl">
+                    <i class="fas fa-users-cog text-3xl text-green-400 mb-4"></i>
+                    <h3 class="text-xl font-bold mb-3">Study Groups</h3>
+                    <p class="text-slate-400 mb-6">Find study partners, organize coding sessions, stay accountable to shared learning goals.</p>
+                    <button onclick="openModal('communityModal')" class="text-babua-primary hover:text-babua-accent transition font-bold cursor-pointer">Find Groups →</button>
+                </div>
+            </div>
+
+            <!-- Community Features -->
+            <div class="glass-card p-8 rounded-2xl">
+                <h3 class="text-2xl font-bold mb-8 text-center">Community Engagement</h3>
+                <div class="grid md:grid-cols-4 gap-6 text-center">
+                    <div>
+                        <div class="text-4xl font-bold text-babua-primary mb-2">50k+</div>
+                        <p class="text-slate-400">Active Learners</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl font-bold text-babua-accent mb-2">15k+</div>
+                        <p class="text-slate-400">Forum Discussions</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl font-bold text-green-400 mb-2">500+</div>
+                        <p class="text-slate-400">Study Groups</p>
+                    </div>
+                    <div>
+                        <div class="text-4xl font-bold text-orange-400 mb-2">98%</div>
+                        <p class="text-slate-400">Satisfaction Rate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Revenue Model Section -->
+    <section id="revenue" class="py-20 bg-slate-900 border-y border-slate-800">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Sustainable, <span class="text-babua-primary">Ethical Revenue</span></h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Education is free. Help is optional. Students love supporting what helps them.</p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-16 items-start mb-16">
+                <div class="md:w-1/2">
+                    <div class="space-y-6">
+                        <div class="flex gap-4 items-start">
+                            <div class="mt-1 bg-green-500/20 p-3 rounded-lg text-green-400 flex-shrink-0"><i class="fas fa-hands-helping text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-2">The "Stuck" Fund</h4>
+                                <p class="text-slate-400 text-sm">Stuck on a bug for 3 hours? Get unstuck in 15 minutes for ₹300-2,500 ($5-50 min). No subscription.</p>
+                                <p class="text-xs text-green-300 mt-2">💡 Real value: Saves hours of frustration</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 items-start">
+                            <div class="mt-1 bg-blue-500/20 p-3 rounded-lg text-blue-400 flex-shrink-0"><i class="fas fa-user-check text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-2">Career Mentoring</h4>
+                                <p class="text-slate-400 text-sm">Resume review, offer negotiation, career strategy: ₹400 ($20). Expert guidance when you need it most.</p>
+                                <p class="text-xs text-blue-300 mt-2">💡 Real value: Better job, higher salary</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4 items-start">
+                            <div class="mt-1 bg-purple-500/20 p-3 rounded-lg text-purple-400 flex-shrink-0"><i class="fas fa-briefcase text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-xl text-white mb-2">Ethical Job Board</h4>
+                                <p class="text-slate-400 text-sm">Companies pay to post. Students view free. Revenue funds servers and content creation.</p>
+                                <p class="text-xs text-purple-300 mt-2">💡 Real value: Find dream job without paying</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="md:w-1/2">
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="openModal('stuckFundModal')" class="bg-slate-800 p-6 rounded-xl text-center border border-slate-700 hover:border-green-400 transition cursor-pointer group">
+                            <i class="fas fa-comment-dots text-3xl text-green-400 mb-3 group-hover:scale-110 transition"></i>
+                            <h4 class="font-bold text-lg">Instant Help</h4>
+                            <p class="text-xs text-slate-400 mb-2">Stuck? Get unstuck</p>
+                            <p class="text-sm text-green-400 font-bold">₹300-2,500</p>
+                        </button>
+                        <button onclick="openModal('resumeModal')" class="bg-slate-800 p-6 rounded-xl text-center border border-slate-700 hover:border-blue-400 transition cursor-pointer group mt-8">
+                            <i class="fas fa-file-signature text-3xl text-blue-400 mb-3 group-hover:scale-110 transition"></i>
+                            <h4 class="font-bold text-lg">Career Help</h4>
+                            <p class="text-xs text-slate-400 mb-2">Resume review</p>
+                            <p class="text-sm text-blue-400 font-bold">₹400</p>
+                        </button>
+                        <button onclick="openModal('mockModal')" class="bg-slate-800 p-6 rounded-xl text-center border border-slate-700 hover:border-purple-400 transition cursor-pointer group">
+                            <i class="fas fa-laptop-code text-3xl text-purple-400 mb-3 group-hover:scale-110 transition"></i>
+                            <h4 class="font-bold text-lg">Interview Prep</h4>
+                            <p class="text-xs text-slate-400 mb-2">Mock interviews</p>
+                            <p class="text-sm text-purple-400 font-bold">₹750-1,500</p>
+                        </button>
+                        <button onclick="openModal('donateModal')" class="bg-slate-800 p-6 rounded-xl text-center border border-slate-700 hover:border-orange-400 transition cursor-pointer group mt-8">
+                            <i class="fas fa-heart text-3xl text-orange-400 mb-3 group-hover:scale-110 transition"></i>
+                            <h4 class="font-bold text-lg">Support Us</h4>
+                            <p class="text-xs text-slate-400 mb-2">Love Babua?</p>
+                            <p class="text-sm text-orange-400 font-bold">Any amount 💚</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revenue Model Benefits -->
+            <div class="glass-card p-8 rounded-2xl bg-slate-800/50">
+                <h3 class="text-2xl font-bold mb-6">Why This Model Works</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="text-lg font-bold text-babua-primary mb-3">For Students</h4>
+                        <ul class="space-y-2 text-slate-300 text-sm">
+                            <li>✓ Core learning stays 100% free</li>
+                            <li>✓ Help only when truly needed</li>
+                            <li>✓ No forced paywalls or FOMO</li>
+                            <li>✓ Transparent, fair pricing</li>
+                            <li>✓ Feel good about supporting platform</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-bold text-babua-accent mb-3">For Business</h4>
+                        <ul class="space-y-2 text-slate-300 text-sm">
+                            <li>✓ Multiple revenue streams reduce risk</li>
+                            <li>✓ Job board alone funds operations</li>
+                            <li>✓ Services scale with network growth</li>
+                            <li>✓ High gross margins (70%+)</li>
+                            <li>✓ Long-term sustainable model</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 py-12 border-t border-slate-800">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div class="col-span-1 md:col-span-2">
+                    <a class="text-2xl font-bold font-mono tracking-tighter flex items-center gap-2 mb-4">
+                        <div class="w-8 h-8 bg-babua-primary rounded-lg flex items-center justify-center text-babua-dark font-bold">B</div>
+                        BabuaLMS
+                    </a>
+                    <p class="text-slate-500 max-w-sm">
+                        Free education for everyone. No hidden costs. Built by developers, for developers.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-4">Learning</h4>
+                    <ul class="space-y-2 text-slate-400 text-sm">
+                        <li><a onclick="scrollToSection('courses')" class="hover:text-babua-primary cursor-pointer">DSA Patterns</a></li>
+                        <li><a onclick="scrollToSection('courses')" class="hover:text-babua-primary cursor-pointer">System Design</a></li>
+                        <li><a onclick="scrollToSection('courses')" class="hover:text-babua-primary cursor-pointer">Projects</a></li>
+                        <li><a href="#" class="hover:text-babua-primary">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white mb-4">Community</h4>
+                    <ul class="space-y-2 text-slate-400 text-sm">
+                        <li><a href="#" class="hover:text-babua-primary">Twitter</a></li>
+                        <li><a href="#" class="hover:text-babua-primary">GitHub</a></li>
+                        <li><a onclick="scrollToSection('community')" class="hover:text-babua-primary cursor-pointer">Discord</a></li>
+                        <li><a href="#" class="hover:text-babua-primary">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-slate-600">
+                <p>&copy; 2025 Babua LMS. All rights reserved. | Free education for all.</p>
+                <div class="flex gap-4 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white">Privacy</a>
+                    <a href="#" class="hover:text-white">Terms</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODALS -->
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold">Welcome Back</h2>
+                <button onclick="closeModal('loginModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">Email</label>
+                    <input type="email" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:border-babua-primary outline-none" placeholder="you@example.com">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-bold mb-2">Password</label>
+                    <input type="password" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:border-babua-primary outline-none" placeholder="Your password">
+                </div>
+                <button type="submit" class="w-full bg-babua-primary text-white py-2 rounded-lg font-bold hover:bg-orange-400 transition">Log In</button>
+                <p class="text-center text-slate-400 mt-4 text-sm">Don't have account? <a onclick="switchModals('loginModal', 'signupModal')" class="text-babua-primary cursor-pointer hover:underline">Sign Up</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div id="signupModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold">Start Learning Today</h2>
+                <button onclick="closeModal('signupModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <form onsubmit="handleSignup(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">Full Name</label>
+                    <input type="text" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:border-babua-primary outline-none" placeholder="Your name">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">Email</label>
+                    <input type="email" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:border-babua-primary outline-none" placeholder="you@example.com">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">Password</label>
+                    <input type="password" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:border-babua-primary outline-none" placeholder="Create a password">
+                </div>
+                <div class="mb-6">
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" required class="rounded">
+                        I agree to the Terms of Service
+                    </label>
+                </div>
+                <button type="submit" class="w-full bg-babua-primary text-white py-2 rounded-lg font-bold hover:bg-orange-400 transition">Create Account</button>
+                <p class="text-center text-slate-400 mt-4 text-sm">Already have an account? <a onclick="switchModals('signupModal', 'loginModal')" class="text-babua-primary cursor-pointer hover:underline">Log In</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Philosophy Modal -->
+    <div id="philosophyModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Our Philosophy</h2>
+                <button onclick="closeModal('philosophyModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-300">
+                <div>
+                    <p class="font-bold text-babua-primary mb-2">📚 Education Should Be Free</p>
+                    <p>Knowledge shouldn't be gated. Every student, regardless of financial background, deserves quality tech education.</p>
+                </div>
+                <div>
+                    <p class="font-bold text-babua-accent mb-2">🧠 Learn Patterns, Not Problems</p>
+                    <p>We teach underlying patterns and principles, building lasting understanding—not memorization.</p>
+                </div>
+                <div>
+                    <p class="font-bold text-green-400 mb-2">🎯 Practical Before Theory</p>
+                    <p>Real-world applications first, then theory. This keeps learning engaging, relevant, and motivating.</p>
+                </div>
+                <div>
+                    <p class="font-bold text-orange-400 mb-2">⚖️ Ethical Business</p>
+                    <p>Revenue from optional, value-added services—never forcing students to pay. If you help us, you get genuine benefits.</p>
+                </div>
+                <div>
+                    <p class="font-bold text-purple-400 mb-2">🤝 Community-Driven</p>
+                    <p>Best learning happens in community. We foster peer-to-peer learning, discussions, and mutual accountability.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Community Modal -->
+    <div id="communityModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Join Our Community</h2>
+                <button onclick="closeModal('communityModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <button onclick="showToast('Discord invite link would open')" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fab fa-discord"></i> Join Discord Server
+                </button>
+                <button onclick="showToast('Forums page would open')" class="w-full bg-babua-primary hover:bg-orange-400 text-white py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-comments"></i> Visit Discussion Forum
+                </button>
+                <button onclick="showToast('Study groups page would open')" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fas fa-users"></i> Find Study Groups
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stuck Fund Modal -->
+    <div id="stuckFundModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Instant Help (The "Stuck" Fund)</h2>
+                <button onclick="closeModal('stuckFundModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-300 mb-6">
+                <p class="font-bold text-lg text-babua-accent">Get unstuck in 15 minutes for ₹300-2,500 ($5-50)</p>
+                <p>Perfect for:</p>
+                <ul class="list-disc list-inside space-y-2">
+                    <li>Debugging mysterious errors</li>
+                    <li>Understanding tricky concepts</li>
+                    <li>Code review and optimization</li>
+                    <li>Last-minute interview help</li>
+                    <li>Clarifying complex topics</li>
+                </ul>
+                <div class="bg-slate-800 p-4 rounded-lg mt-4">
+                    <p class="text-sm">⏱️ <strong>Duration:</strong> 15-30 minutes</p>
+                    <p class="text-sm">💬 <strong>Format:</strong> Video call + chat</p>
+                    <p class="text-sm">👨‍🏫 <strong>Mentors:</strong> Verified experts</p>
+                    <p class="text-sm">⭐ <strong>Rating:</strong> 4.8+ stars average</p>
+                </div>
+            </div>
+            <button onclick="showToast('Booking system would open')" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold transition cursor-pointer">
+                <i class="fas fa-check"></i> Book Help Session
+            </button>
+        </div>
+    </div>
+
+    <!-- Resume Modal -->
+    <div id="resumeModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Career Mentoring (₹400)</h2>
+                <button onclick="closeModal('resumeModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-300 mb-6">
+                <p class="font-bold text-lg text-babua-accent">One-time sessions for career guidance</p>
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="bg-slate-800 p-4 rounded-lg">
+                        <h4 class="font-bold text-babua-primary mb-2">Resume Review (₹400)</h4>
+                        <p class="text-sm">ATS optimization, project descriptions, skills highlighting, role customization</p>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-lg">
+                        <h4 class="font-bold text-babua-accent mb-2">Offer Negotiation (₹400)</h4>
+                        <p class="text-sm">Salary negotiation tactics, benefit evaluation, leveraging multiple offers</p>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-lg">
+                        <h4 class="font-bold text-green-400 mb-2">Career Roadmap (₹400)</h4>
+                        <p class="text-sm">Planning your tech career, choosing specializations, long-term growth strategy</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-400 mt-4">⏱️ 30-45 minutes | 📊 Turnaround: 24-48 hours | ✓ Money-back guarantee</p>
+            </div>
+            <button onclick="showToast('Mentors would load')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-bold transition cursor-pointer">
+                <i class="fas fa-check"></i> Book Mentor Session
+            </button>
+        </div>
+    </div>
+
+    <!-- Mock Interview Modal -->
+    <div id="mockModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Mock Interview Prep</h2>
+                <button onclick="closeModal('mockModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-300 mb-6">
+                <p class="font-bold text-lg text-babua-accent">Practice with real feedback</p>
+                <div class="grid gap-4">
+                    <div class="bg-slate-800 p-4 rounded-lg border-l-2 border-green-400">
+                        <h4 class="font-bold text-green-400 mb-2">Peer Mock (₹750)</h4>
+                        <p class="text-sm">Practice with fellow students. Great for confidence building and peer perspective.</p>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-lg border-l-2 border-babua-primary">
+                        <h4 class="font-bold text-babua-primary mb-2">Expert Mock (₹1,500)</h4>
+                        <p class="text-sm">Interview with experienced engineers. Includes detailed feedback report and tips.</p>
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-lg mt-4">
+                    <p class="text-sm font-bold mb-2">Interview Types:</p>
+                    <ul class="text-sm space-y-1">
+                        <li>• DSA/Coding Focus</li>
+                        <li>• System Design Focus</li>
+                        <li>• Behavioral/HR Focus</li>
+                        <li>• Full-Round Simulation</li>
+                    </ul>
+                </div>
+            </div>
+            <button onclick="showToast('Calendar would open')" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-bold transition cursor-pointer">
+                <i class="fas fa-calendar"></i> Schedule Mock Interview
+            </button>
+        </div>
+    </div>
+
+    <!-- Donation Modal -->
+    <div id="donateModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Support Babua LMS</h2>
+                <button onclick="closeModal('donateModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="space-y-4 text-slate-300 mb-6">
+                <p class="font-bold text-lg">Love what we're building? Your support helps us:</p>
+                <ul class="list-disc list-inside space-y-2">
+                    <li>Create more free courses and content</li>
+                    <li>Maintain fast, reliable servers</li>
+                    <li>Offer scholarships to underprivileged students</li>
+                    <li>Pay instructors fairly for quality content</li>
+                </ul>
+                <div class="bg-green-900/20 border border-green-400 p-4 rounded-lg mt-4">
+                    <p class="text-sm text-green-300">✓ 100% of donations go towards platform costs and content</p>
+                    <p class="text-sm text-green-300">✓ See exactly where your money goes</p>
+                    <p class="text-sm text-green-300">✓ Transparent monthly reports</p>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <button onclick="processPayment(100)" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg transition cursor-pointer">Donate ₹100</button>
+                <button onclick="processPayment(250)" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg transition cursor-pointer">Donate ₹250</button>
+                <button onclick="processPayment(500)" class="w-full bg-babua-primary hover:bg-orange-400 text-white py-2 rounded-lg transition font-bold cursor-pointer">Donate ₹500 💚</button>
+                <button onclick="processPayment(1000)" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg transition cursor-pointer">Donate ₹1,000</button>
+                <button onclick="showToast('Custom donation form')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg transition cursor-pointer">Custom Amount</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Course Detail Modal -->
+    <div id="courseDetailModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold" id="courseTitle">Course Details</h2>
+                <button onclick="closeModal('courseDetailModal')" class="text-2xl text-slate-400 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div id="courseContent" class="space-y-4 text-slate-300">
+                <!-- Populated by JavaScript -->
+            </div>
+            <div class="mt-8 space-y-3">
+                <button onclick="showToast('Enrolled in course!')" class="w-full bg-babua-primary hover:bg-orange-400 text-white py-3 rounded-lg font-bold transition cursor-pointer">
+                    <i class="fas fa-play"></i> Start Learning (Free)
+                </button>
+                <button onclick="showToast('Shared on social media')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-lg transition cursor-pointer">
+                    <i class="fas fa-share"></i> Share Course
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Animation Script -->
+    <script>
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        const container = document.getElementById('canvas-container');
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 700;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 15;
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: 0.02,
+            color: 0xf97316,
+            transparent: true,
+            opacity: 0.8,
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, material);
+        scene.add(particlesMesh);
+
+        const geometry = new THREE.IcosahedronGeometry(1, 0);
+        const materialWireframe = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.3 });
+        const mesh = new THREE.Mesh(geometry, materialWireframe);
+        scene.add(mesh);
+
+        camera.position.z = 3;
+
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        document.addEventListener('mousemove', (event) => {
+            mouseX = event.clientX / window.innerWidth - 0.5;
+            mouseY = event.clientY / window.innerHeight - 0.5;
+        });
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            const elapsedTime = clock.getElapsedTime();
+
+            particlesMesh.rotation.y = elapsedTime * 0.05;
+            particlesMesh.rotation.x = mouseY * 0.5;
+
+            mesh.rotation.x += 0.005;
+            mesh.rotation.y += 0.005;
+            
+            mesh.position.x += (mouseX - mesh.position.x) * 0.05;
+            mesh.position.y += (-mouseY - mesh.position.y) * 0.05;
+
+            const scale = 1 + Math.sin(elapsedTime) * 0.1;
+            mesh.scale.set(scale, scale, scale);
+
+            renderer.render(scene, camera);
+            window.requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+
+    <!-- Core JavaScript Functions -->
+    <script>
+        // Modal Management
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function switchModals(fromModal, toModal) {
+            closeModal(fromModal);
+            openModal(toModal);
+        }
+
+        // Toggle Mobile Sidebar
+        function toggleMobileSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('active');
+        }
+
+        // Scroll Functions
+        function scrollToSection(sectionId) {
+            if (sectionId === 'home') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                const element = document.getElementById(sectionId);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        }
+
+        // Form Handlers
+        function handleLogin(event) {
+            event.preventDefault();
+            showToast('Login successful! Redirecting...');
+            closeModal('loginModal');
+        }
+
+        function handleSignup(event) {
+            event.preventDefault();
+            showToast('Account created! Welcome to Babua LMS!');
+            closeModal('signupModal');
+        }
+
+        // Toast Notification
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas fa-check text-green-400 mr-2"></i> ${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Process Payment
+        function processPayment(amount) {
+            showToast(`Payment of ₹${amount} processed! Thank you! 💚`);
+            closeModal('donateModal');
+        }
+
+        // Course Data
+        const courseData = {
+            dsa: {
+                title: 'DSA Mastery',
+                description: 'Master algorithmic patterns and problem-solving techniques for top-tier interviews.',
+                modules: ['Arrays & Strings', 'Linked Lists', 'Trees & Graphs', 'Dynamic Programming', 'Greedy Algorithms', 'Sorting & Searching'],
+                problems: 500,
+                videos: 150,
+                projects: 12,
+                details: 'Pattern-based learning with 500+ problems, video solutions, and real interview questions.'
+            },
+            systemdesign: {
+                title: 'System Design',
+                description: 'Design scalable, reliable systems from scratch like real architects.',
+                modules: ['Scalability Concepts', 'Database Design', 'Caching', 'Load Balancing', 'Message Queues', 'Microservices'],
+                problems: 50,
+                videos: 120,
+                projects: 8,
+                details: 'Real-world case studies including Tiny URL, Instagram, Uber, and Netflix systems.'
+            },
+            lld: {
+                title: 'Low Level Design & OOPS',
+                description: 'Object-oriented design patterns and best practices for clean, maintainable code.',
+                modules: ['SOLID Principles', 'Design Patterns', 'UML Diagrams', 'Refactoring', 'Testing', 'Code Quality'],
+                problems: 100,
+                videos: 90,
+                projects: 15,
+                details: 'Hands-on projects including Library System, Snake Game, ATM, Parking Lot, and more.'
+            },
+            os: {
+                title: 'Operating Systems',
+                description: 'Understand how operating systems work at the core level.',
+                modules: ['Processes & Threads', 'Memory Management', 'Scheduling', 'Synchronization', 'File Systems', 'Deadlocks'],
+                problems: 80,
+                videos: 110,
+                projects: 10,
+                details: '25 modules covering all core OS concepts with practical problem sets.'
+            },
+            db: {
+                title: 'DBMS',
+                description: 'Master database design, optimization, and query performance.',
+                modules: ['Relational Model', 'SQL', 'Indexing', 'Transactions', 'Query Optimization', 'NoSQL'],
+                problems: 75,
+                videos: 130,
+                projects: 12,
+                details: '30 modules covering SQL, transaction handling, and database optimization techniques.'
+            },
+            cn: {
+                title: 'Computer Networks',
+                description: 'Understand network protocols and architecture fundamentals.',
+                modules: ['OSI Model', 'TCP/IP', 'DNS & HTTP', 'Routing', 'Load Balancing', 'Security'],
+                problems: 60,
+                videos: 100,
+                projects: 8,
+                details: '28 modules covering networking concepts from basics to advanced topics.'
+            },
+            aiml: {
+                title: 'AI/ML Fundamentals',
+                description: 'Practical machine learning with real-world applications.',
+                modules: ['ML Basics', 'Supervised Learning', 'Neural Networks', 'NLP', 'Computer Vision', 'Projects'],
+                problems: 40,
+                videos: 95,
+                projects: 10,
+                details: '22 modules with 10+ hands-on projects in machine learning.'
+            }
+        };
+
+        // Open Course Detail
+        function openCourseDetail(courseId) {
+            const course = courseData[courseId];
+            document.getElementById('courseTitle').textContent = course.title;
+            
+            let content = `
+                <p class="text-lg font-semibold mb-4">${course.description}</p>
+                
+                <div class="bg-slate-800 p-4 rounded-lg mb-4">
+                    <h3 class="font-bold mb-3 text-babua-primary">What You'll Learn:</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        ${course.modules.map(m => `<div class="flex items-center gap-2 text-sm"><i class="fas fa-check text-green-400"></i> ${m}</div>`).join('')}
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="bg-slate-800 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-babua-primary">${course.problems}</div>
+                        <div class="text-xs text-slate-400 mt-1">Problems</div>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-babua-accent">${course.videos}</div>
+                        <div class="text-xs text-slate-400 mt-1">Videos</div>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-green-400">${course.projects}</div>
+                        <div class="text-xs text-slate-400 mt-1">Projects</div>
+                    </div>
+                </div>
+                
+                <div class="bg-green-900/20 border border-green-400 p-4 rounded-lg">
+                    <p class="text-sm text-green-300 mb-2">✓ 100% Free Content</p>
+                    <p class="text-sm text-green-300 mb-2">✓ Video Solutions Included</p>
+                    <p class="text-sm text-green-300">✓ Progress Tracking & Analytics</p>
+                </div>
+            `;
+            
+            document.getElementById('courseContent').innerHTML = content;
+            openModal('courseDetailModal');
+        }
+
+        // Close modals on outside click
+        document.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#' && !href.startsWith('#tab')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
